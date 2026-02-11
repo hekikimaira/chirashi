@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>組合ニュース</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=M+PLUS+Rounded+1c:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --headline-bg: #1B2A4A;
+    --headline-text: #FFFFFF;
+    --headline-accent: #E8740C;
+    --criticism-bg: #F5F2ED;
+    --criticism-border: #1B2A4A;
+    --criticism-text: #1A1A1A;
+    --claim-accent: #E8740C;
+    --claim-text: #1A1A1A;
+    --cta-bg: #E8740C;
+    --cta-text: #FFFFFF;
+    --cta-topline: #1B2A4A;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #d0d0d0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 20px;
+    padding-top: 80px;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+
+  /* ===== THEME SWITCHER ===== */
+  .theme-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    background: #1a1a1a;
+    color: #fff;
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    font-size: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+    flex-wrap: wrap;
+  }
+
+  .theme-bar-label {
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 1px;
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+
+  .theme-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    font-size: 11px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-weight: 700;
+    transition: all 0.2s;
+    background: #2a2a2a;
+    color: #ccc;
+    white-space: nowrap;
+  }
+
+  .theme-btn:hover { background: #3a3a3a; color: #fff; }
+  .theme-btn.active { border-color: #E8740C; color: #fff; background: #333; }
+
+  .theme-swatch {
+    display: flex;
+    gap: 2px;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .theme-swatch span {
+    width: 10px;
+    height: 16px;
+    display: block;
+  }
+
+  .divider {
+    width: 1px;
+    height: 24px;
+    background: #444;
+    margin: 0 6px;
+  }
+
+  /* Custom color panel */
+  .custom-panel {
+    display: none;
+    position: fixed;
+    top: 52px;
+    left: 0; right: 0;
+    background: #222;
+    padding: 14px 16px;
+    z-index: 998;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .custom-panel.show { display: flex; }
+
+  .color-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .color-group label {
+    font-size: 10px;
+    color: #aaa;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .color-group input[type="color"] {
+    width: 28px;
+    height: 28px;
+    border: 2px solid #555;
+    border-radius: 4px;
+    cursor: pointer;
+    background: none;
+    padding: 0;
+  }
+
+  .color-group input[type="color"]::-webkit-color-swatch-wrapper { padding: 1px; }
+  .color-group input[type="color"]::-webkit-color-swatch { border: none; border-radius: 2px; }
+
+  /* ===== A4 PAGE ===== */
+  .a4-page {
+    width: 210mm;
+    min-height: 297mm;
+    background: #FFFFFF;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    transition: all 0.3s;
+  }
+
+  /* ===== SECTION 1: HEADLINE ===== */
+  .section-headline {
+    background: var(--headline-bg);
+    color: var(--headline-text);
+    padding: 28px 32px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.3s;
+  }
+
+  .section-headline::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 5px;
+    background: var(--headline-accent);
+    transition: background 0.3s;
+  }
+
+  .headline-top-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: var(--headline-accent);
+    margin-bottom: 10px;
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    transition: color 0.3s;
+  }
+
+  .headline-main {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1.4;
+    color: var(--headline-text);
+    transition: color 0.3s;
+  }
+
+  .headline-main .highlight {
+    color: var(--headline-accent);
+    transition: color 0.3s;
+  }
+
+  .headline-sub {
+    font-size: 13px;
+    color: var(--headline-text);
+    opacity: 0.65;
+    margin-top: 8px;
+    line-height: 1.6;
+  }
+
+  /* ===== SECTION 2: CRITICISM ===== */
+  .section-criticism {
+    padding: 28px 32px 24px;
+    background: var(--criticism-bg);
+    border-left: 5px solid var(--criticism-border);
+    position: relative;
+    transition: all 0.3s;
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: #6B7280;
+    margin-bottom: 14px;
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+  }
+
+  .quote-block {
+    background: #FFFFFF;
+    border-radius: 6px;
+    padding: 18px 22px;
+    margin-bottom: 16px;
+    border: 1px solid #e0ddd8;
+    position: relative;
+  }
+
+  .quote-block::before {
+    content: '"';
+    font-size: 48px;
+    font-family: Georgia, serif;
+    color: var(--criticism-border);
+    opacity: 0.15;
+    position: absolute;
+    top: 4px;
+    left: 10px;
+    line-height: 1;
+    transition: color 0.3s;
+  }
+
+  .quote-text {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--criticism-border);
+    line-height: 1.7;
+    padding-left: 8px;
+    transition: color 0.3s;
+  }
+
+  .quote-source {
+    font-size: 11px;
+    color: #6B7280;
+    text-align: right;
+    margin-top: 6px;
+  }
+
+  .criticism-body {
+    font-size: 13px;
+    color: var(--criticism-text);
+    line-height: 1.9;
+    transition: color 0.3s;
+  }
+
+  .criticism-body strong {
+    color: var(--criticism-border);
+    transition: color 0.3s;
+  }
+
+  /* ===== SECTION 3: CLAIM ===== */
+  .section-claim {
+    padding: 28px 32px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .claim-main {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--claim-accent);
+    line-height: 1.6;
+    margin-bottom: 16px;
+    position: relative;
+    padding-left: 18px;
+    border-left: 4px solid var(--claim-accent);
+    transition: all 0.3s;
+  }
+
+  .claim-detail {
+    font-size: 13.5px;
+    color: var(--claim-text);
+    line-height: 2;
+    padding-left: 22px;
+    transition: color 0.3s;
+  }
+
+  .claim-detail .em {
+    background: linear-gradient(transparent 60%, rgba(232, 116, 12, 0.2) 60%);
+    font-weight: 700;
+    transition: all 0.3s;
+  }
+
+  /* ===== SECTION 4: CTA ===== */
+  .section-cta {
+    background: var(--cta-bg);
+    color: var(--cta-text);
+    padding: 26px 32px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+  }
+
+  .section-cta::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--cta-topline);
+    transition: background 0.3s;
+  }
+
+  .cta-headline {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+
+  .cta-date {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-size: 42px;
+    font-weight: 900;
+    margin-bottom: 8px;
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.15);
+  }
+
+  .cta-details {
+    font-size: 14px;
+    line-height: 1.8;
+    opacity: 0.95;
+  }
+
+  .cta-details strong { font-size: 15px; }
+
+  .cta-footer {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.35);
+    font-size: 11px;
+    opacity: 0.8;
+    line-height: 1.6;
+  }
+
+  /* ===== EDITABLE ===== */
+  [contenteditable="true"] {
+    outline: none;
+    transition: background 0.2s;
+    border-radius: 3px;
+  }
+
+  [contenteditable="true"]:hover { background: rgba(232, 116, 12, 0.06); }
+  [contenteditable="true"]:focus {
+    background: rgba(232, 116, 12, 0.1);
+    box-shadow: 0 0 0 2px rgba(232, 116, 12, 0.3);
+  }
+
+  .edit-hint {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    background: #1a1a1a;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-family: 'Noto Sans JP', sans-serif;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+    opacity: 0.9;
+    z-index: 100;
+  }
+
+  @media print {
+    body { background: none; padding: 0; padding-top: 0; }
+    .a4-page { box-shadow: none; }
+    .edit-hint, .theme-bar, .custom-panel { display: none !important; }
+    body { padding-top: 0; }
+    [contenteditable="true"]:hover,
+    [contenteditable="true"]:focus { background: none; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== THEME SWITCHER BAR ===== -->
+<div class="theme-bar">
+  <span class="theme-bar-label">🎨 配色：</span>
+
+  <button class="theme-btn active" onclick="applyTheme('navy-orange')" id="btn-navy-orange">
+    <div class="theme-swatch">
+      <span style="background:#1B2A4A"></span>
+      <span style="background:#E8740C"></span>
+      <span style="background:#F5F2ED"></span>
+    </div>
+    紺×橙（基本）
+  </button>
+
+  <button class="theme-btn" onclick="applyTheme('red-black')" id="btn-red-black">
+    <div class="theme-swatch">
+      <span style="background:#B91C1C"></span>
+      <span style="background:#1A1A1A"></span>
+      <span style="background:#FEF2F2"></span>
+    </div>
+    赤×黒（闘争）
+  </button>
+
+  <button class="theme-btn" onclick="applyTheme('green-earth')" id="btn-green-earth">
+    <div class="theme-swatch">
+      <span style="background:#1B5E3B"></span>
+      <span style="background:#D97706"></span>
+      <span style="background:#F0F5EE"></span>
+    </div>
+    緑×山吹（穏健）
+  </button>
+
+  <button class="theme-btn" onclick="applyTheme('steel-blue')" id="btn-steel-blue">
+    <div class="theme-swatch">
+      <span style="background:#1E3A5F"></span>
+      <span style="background:#2B7AB5"></span>
+      <span style="background:#EEF4F9"></span>
+    </div>
+    青×空（冷静）
+  </button>
+
+  <button class="theme-btn" onclick="applyTheme('wine-gold')" id="btn-wine-gold">
+    <div class="theme-swatch">
+      <span style="background:#5B1A34"></span>
+      <span style="background:#C8982A"></span>
+      <span style="background:#FAF6F0"></span>
+    </div>
+    臙脂×金（重厚）
+  </button>
+
+  <div class="divider"></div>
+
+  <button class="theme-btn" onclick="toggleCustom()" id="btn-custom">
+    🔧 カスタム
+  </button>
+</div>
+
+<!-- ===== CUSTOM COLOR PANEL ===== -->
+<div class="custom-panel" id="customPanel">
+  <div class="color-group">
+    <label>見出し背景</label>
+    <input type="color" id="c-headline-bg" value="#1B2A4A" onchange="applyCustom()">
+  </div>
+  <div class="color-group">
+    <label>見出しアクセント</label>
+    <input type="color" id="c-headline-accent" value="#E8740C" onchange="applyCustom()">
+  </div>
+  <div class="color-group">
+    <label>批判セクション背景</label>
+    <input type="color" id="c-criticism-bg" value="#F5F2ED" onchange="applyCustom()">
+  </div>
+  <div class="color-group">
+    <label>批判ボーダー</label>
+    <input type="color" id="c-criticism-border" value="#1B2A4A" onchange="applyCustom()">
+  </div>
+  <div class="color-group">
+    <label>主張アクセント</label>
+    <input type="color" id="c-claim-accent" value="#E8740C" onchange="applyCustom()">
+  </div>
+  <div class="color-group">
+    <label>CTA背景</label>
+    <input type="color" id="c-cta-bg" value="#E8740C" onchange="applyCustom()">
+  </div>
+  <div class="color-group">
+    <label>CTAライン</label>
+    <input type="color" id="c-cta-topline" value="#1B2A4A" onchange="applyCustom()">
+  </div>
+</div>
+
+<!-- ===== A4 PAGE ===== -->
+<div class="a4-page">
+
+  <div class="section-headline">
+    <div class="headline-top-label" contenteditable="true">○○労働組合ニュース　2025年3月号</div>
+    <div class="headline-main" contenteditable="true">
+      社長は<span class="highlight">「○○○○」</span>と言った。<br>
+      ――それで、現場はどうなる？
+    </div>
+    <div class="headline-sub" contenteditable="true">私たちの職場は、トップダウンの方針だけで守れるのでしょうか。</div>
+  </div>
+
+  <div class="section-criticism">
+    <div class="section-label">▍ 問題提起</div>
+    <div class="quote-block">
+      <div class="quote-text" contenteditable="true">○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○</div>
+      <div class="quote-source" contenteditable="true">── 20XX年○月　社長年頭所感より</div>
+    </div>
+    <div class="criticism-body" contenteditable="true">
+      一見もっともに聞こえるこの言葉。しかし、<strong>現場で実際に起きていること</strong>は違います。○○○○○○○○○○○○○○○○○○○○。形だけの方針ではなく、具体的な対策が必要ではないでしょうか。このままで本当にいいのか――組合は問います。
+    </div>
+  </div>
+
+  <div class="section-claim">
+    <div class="section-label" style="padding-left:22px;">▍ 私たちの主張</div>
+    <div class="claim-main" contenteditable="true">
+      本当に必要なのは、<br>現場発の具体的な対策です。
+    </div>
+    <div class="claim-detail" contenteditable="true">
+      トップの号令だけでは現場は変わりません。<span class="em">日々業務にあたる私たちだからこそ見える課題</span>があります。○○○○○○○○○○○○○○○○。組合は<span class="em">現場の声を集め、具体的な改善案を会社に提示</span>していきます。皆さん一人ひとりの声が、職場を変える力になります。
+    </div>
+  </div>
+
+  <div class="section-cta">
+    <div class="cta-headline" contenteditable="true">声を届けよう。集まろう。</div>
+    <div class="cta-date" contenteditable="true">3月3日（月）</div>
+    <div class="cta-details" contenteditable="true">
+      <strong>○○支部 組合集会</strong><br>
+      時間：18:30〜19:30　｜　場所：○○会館 ○階会議室<br>
+      参加無料・組合員以外の方も歓迎します
+    </div>
+    <div class="cta-footer" contenteditable="true">
+      お問い合わせ：○○支部執行委員会　TEL 000-0000-0000 ／ Mail: xxxx@xxxx.xx
+    </div>
+  </div>
+
+</div>
+
+<div class="edit-hint">📝 テキストをクリックで編集 ／ 上部バーで配色変更</div>
+
+<script>
+const themes = {
+  'navy-orange': {
+    '--headline-bg': '#1B2A4A',
+    '--headline-text': '#FFFFFF',
+    '--headline-accent': '#E8740C',
+    '--criticism-bg': '#F5F2ED',
+    '--criticism-border': '#1B2A4A',
+    '--criticism-text': '#1A1A1A',
+    '--claim-accent': '#E8740C',
+    '--claim-text': '#1A1A1A',
+    '--cta-bg': '#E8740C',
+    '--cta-text': '#FFFFFF',
+    '--cta-topline': '#1B2A4A',
+    'em-bg': 'rgba(232, 116, 12, 0.2)'
+  },
+  'red-black': {
+    '--headline-bg': '#B91C1C',
+    '--headline-text': '#FFFFFF',
+    '--headline-accent': '#FCD34D',
+    '--criticism-bg': '#FEF2F2',
+    '--criticism-border': '#991B1B',
+    '--criticism-text': '#1A1A1A',
+    '--claim-accent': '#B91C1C',
+    '--claim-text': '#1A1A1A',
+    '--cta-bg': '#1A1A1A',
+    '--cta-text': '#FFFFFF',
+    '--cta-topline': '#B91C1C',
+    'em-bg': 'rgba(185, 28, 28, 0.15)'
+  },
+  'green-earth': {
+    '--headline-bg': '#1B5E3B',
+    '--headline-text': '#FFFFFF',
+    '--headline-accent': '#D97706',
+    '--criticism-bg': '#F0F5EE',
+    '--criticism-border': '#1B5E3B',
+    '--criticism-text': '#1A1A1A',
+    '--claim-accent': '#D97706',
+    '--claim-text': '#1A1A1A',
+    '--cta-bg': '#D97706',
+    '--cta-text': '#FFFFFF',
+    '--cta-topline': '#1B5E3B',
+    'em-bg': 'rgba(217, 119, 6, 0.2)'
+  },
+  'steel-blue': {
+    '--headline-bg': '#1E3A5F',
+    '--headline-text': '#FFFFFF',
+    '--headline-accent': '#2B7AB5',
+    '--criticism-bg': '#EEF4F9',
+    '--criticism-border': '#1E3A5F',
+    '--criticism-text': '#1A1A1A',
+    '--claim-accent': '#2B7AB5',
+    '--claim-text': '#1A1A1A',
+    '--cta-bg': '#2B7AB5',
+    '--cta-text': '#FFFFFF',
+    '--cta-topline': '#1E3A5F',
+    'em-bg': 'rgba(43, 122, 181, 0.18)'
+  },
+  'wine-gold': {
+    '--headline-bg': '#5B1A34',
+    '--headline-text': '#FFFFFF',
+    '--headline-accent': '#C8982A',
+    '--criticism-bg': '#FAF6F0',
+    '--criticism-border': '#5B1A34',
+    '--criticism-text': '#1A1A1A',
+    '--claim-accent': '#C8982A',
+    '--claim-text': '#1A1A1A',
+    '--cta-bg': '#C8982A',
+    '--cta-text': '#FFFFFF',
+    '--cta-topline': '#5B1A34',
+    'em-bg': 'rgba(200, 152, 42, 0.2)'
+  }
+};
+
+let currentTheme = 'navy-orange';
+
+function applyTheme(name) {
+  const theme = themes[name];
+  if (!theme) return;
+  currentTheme = name;
+
+  const root = document.documentElement;
+  for (const [key, value] of Object.entries(theme)) {
+    if (key === 'em-bg') continue;
+    root.style.setProperty(key, value);
+  }
+
+  // Update em highlight backgrounds
+  document.querySelectorAll('.claim-detail .em').forEach(el => {
+    el.style.background = `linear-gradient(transparent 60%, ${theme['em-bg']} 60%)`;
+  });
+
+  // Update button states
+  document.querySelectorAll('.theme-btn').forEach(btn => btn.classList.remove('active'));
+  const activeBtn = document.getElementById('btn-' + name);
+  if (activeBtn) activeBtn.classList.add('active');
+
+  // Sync custom color pickers
+  syncPickersFromTheme(theme);
+
+  // Close custom panel if preset selected
+  if (name !== 'custom') {
+    document.getElementById('customPanel').classList.remove('show');
+    document.getElementById('btn-custom').classList.remove('active');
+  }
+}
+
+function syncPickersFromTheme(theme) {
+  document.getElementById('c-headline-bg').value = theme['--headline-bg'];
+  document.getElementById('c-headline-accent').value = theme['--headline-accent'];
+  document.getElementById('c-criticism-bg').value = theme['--criticism-bg'];
+  document.getElementById('c-criticism-border').value = theme['--criticism-border'];
+  document.getElementById('c-claim-accent').value = theme['--claim-accent'];
+  document.getElementById('c-cta-bg').value = theme['--cta-bg'];
+  document.getElementById('c-cta-topline').value = theme['--cta-topline'];
+}
+
+function toggleCustom() {
+  const panel = document.getElementById('customPanel');
+  const btn = document.getElementById('btn-custom');
+  panel.classList.toggle('show');
+  btn.classList.toggle('active');
+}
+
+function applyCustom() {
+  const root = document.documentElement;
+
+  const hBg = document.getElementById('c-headline-bg').value;
+  const hAccent = document.getElementById('c-headline-accent').value;
+  const crBg = document.getElementById('c-criticism-bg').value;
+  const crBorder = document.getElementById('c-criticism-border').value;
+  const clAccent = document.getElementById('c-claim-accent').value;
+  const ctaBg = document.getElementById('c-cta-bg').value;
+  const ctaLine = document.getElementById('c-cta-topline').value;
+
+  root.style.setProperty('--headline-bg', hBg);
+  root.style.setProperty('--headline-text', '#FFFFFF');
+  root.style.setProperty('--headline-accent', hAccent);
+  root.style.setProperty('--criticism-bg', crBg);
+  root.style.setProperty('--criticism-border', crBorder);
+  root.style.setProperty('--criticism-text', '#1A1A1A');
+  root.style.setProperty('--claim-accent', clAccent);
+  root.style.setProperty('--claim-text', '#1A1A1A');
+  root.style.setProperty('--cta-bg', ctaBg);
+  root.style.setProperty('--cta-text', '#FFFFFF');
+  root.style.setProperty('--cta-topline', ctaLine);
+
+  // Convert accent to rgba for em
+  const r = parseInt(clAccent.slice(1,3), 16);
+  const g = parseInt(clAccent.slice(3,5), 16);
+  const b = parseInt(clAccent.slice(5,7), 16);
+  document.querySelectorAll('.claim-detail .em').forEach(el => {
+    el.style.background = `linear-gradient(transparent 60%, rgba(${r},${g},${b},0.2) 60%)`;
+  });
+
+  // Deselect preset buttons
+  document.querySelectorAll('.theme-btn').forEach(btn => btn.classList.remove('active'));
+  document.getElementById('btn-custom').classList.add('active');
+}
+
+// Initialize picker values
+syncPickersFromTheme(themes['navy-orange']);
+</script>
+
+</body>
+</html>
